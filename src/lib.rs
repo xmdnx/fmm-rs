@@ -1,14 +1,13 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+//! Библиотека численных методов **FMM** (*Forsythe, Malcolm, Moler — Computer Methods
+//! for Mathematical Computations*, 1977) на чистом Rust без внешних зависимостей.
+//!
+//! Алгоритмы перенесены с оригинальных Fortran-исходников [Netlib FMM](https://www.netlib.org/fmm/)
+//! и адаптированы под идиоматичный Rust (`f64`, срезы, `Result`, без глобального состояния).
+//!
+//! # Реализованные модули
+//!
+//! - [`spline`] — кубическая сплайн-интерполяция (`spline`, `seval`, [`CubicSpline`]).
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+pub mod spline;
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub use spline::{CubicSpline, SplineCoeffs, SplineError, seval, spline};

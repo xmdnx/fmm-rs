@@ -2,5 +2,11 @@
 name = "fmm-rs"
 version = "0.1.0"
 edition = "2024"
+description = "Classic Forsythe-Malcolm-Moler (FMM) numerical methods implemented in pure Rust"
+license = "MIT"
+repository = "https://github.com/xmdnx/fmm-rs"
+readme = "README.md"
+keywords = ["numerical", "math", "fmm", "spline", "scientific"]
+categories = ["mathematics", "science", "algorithms"]
 
 [dependencies]
