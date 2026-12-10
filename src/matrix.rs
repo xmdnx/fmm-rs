@@ -5,6 +5,10 @@ use std::ops::{Index, IndexMut};
 #[derive(Debug, Clone, PartialEq)]
 pub enum MatrixError {
     Empty,
+    DimensionsOverflow {
+        rows: usize,
+        cols: usize,
+    },
     DataLengthMismatch {
         expected: usize,
         actual: usize,
@@ -29,6 +33,9 @@ impl fmt::Display for MatrixError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Empty => write!(f, "matrix dimensions must be non-zero"),
+            Self::DimensionsOverflow { rows, cols } => {
+                write!(f, "matrix size {rows}x{cols} overflows usize")
+            }
             Self::DataLengthMismatch { expected, actual } => {
                 write!(f, "expected {expected} elements, got {actual}")
             }
@@ -66,14 +73,20 @@ pub struct Matrix {
 }
 
 impl Matrix {
-    pub fn zeros(rows: usize, cols: usize) -> Result<Self, MatrixError> {
+    fn checked_len(rows: usize, cols: usize) -> Result<usize, MatrixError> {
         if rows == 0 || cols == 0 {
             return Err(MatrixError::Empty);
         }
+        rows.checked_mul(cols)
+            .ok_or(MatrixError::DimensionsOverflow { rows, cols })
+    }
+
+    pub fn zeros(rows: usize, cols: usize) -> Result<Self, MatrixError> {
+        let len = Self::checked_len(rows, cols)?;
         Ok(Self {
             rows,
             cols,
-            data: vec![0.0; rows * cols],
+            data: vec![0.0; len],
         })
     }
 
@@ -86,10 +99,7 @@ impl Matrix {
     }
 
     pub fn from_vec(rows: usize, cols: usize, data: Vec<f64>) -> Result<Self, MatrixError> {
-        if rows == 0 || cols == 0 {
-            return Err(MatrixError::Empty);
-        }
-        let expected = rows * cols;
+        let expected = Self::checked_len(rows, cols)?;
         if data.len() != expected {
             return Err(MatrixError::DataLengthMismatch {
                 expected,
@@ -108,10 +118,8 @@ impl Matrix {
             return Err(MatrixError::Empty);
         }
         let ncols = rows[0].as_ref().len();
-        if ncols == 0 {
-            return Err(MatrixError::Empty);
-        }
-        let mut data = Vec::with_capacity(nrows * ncols);
+        let total = Self::checked_len(nrows, ncols)?;
+        let mut data = Vec::with_capacity(total);
         for (i, r) in rows.iter().enumerate() {
             let slice = r.as_ref();
             if slice.len() != ncols {
@@ -137,10 +145,8 @@ impl Matrix {
     where
         F: FnMut(usize, usize) -> f64,
     {
-        if rows == 0 || cols == 0 {
-            return Err(MatrixError::Empty);
-        }
-        let mut data = Vec::with_capacity(rows * cols);
+        let total = Self::checked_len(rows, cols)?;
+        let mut data = Vec::with_capacity(total);
         for i in 0..rows {
             for j in 0..cols {
                 let val = f(i, j);
@@ -153,30 +159,43 @@ impl Matrix {
         Ok(Self { rows, cols, data })
     }
 
+    #[inline]
+    #[must_use]
     pub fn rows(&self) -> usize {
         self.rows
     }
 
+    #[inline]
+    #[must_use]
     pub fn cols(&self) -> usize {
         self.cols
     }
 
+    #[inline]
+    #[must_use]
     pub fn shape(&self) -> (usize, usize) {
         (self.rows, self.cols)
     }
 
+    #[inline]
+    #[must_use]
     pub fn is_square(&self) -> bool {
         self.rows == self.cols
     }
 
+    #[inline]
+    #[must_use]
     pub fn as_slice(&self) -> &[f64] {
         &self.data
     }
 
+    #[inline]
     pub fn as_mut_slice(&mut self) -> &mut [f64] {
         &mut self.data
     }
 
+    #[inline]
+    #[must_use]
     pub fn get(&self, row: usize, col: usize) -> Option<f64> {
         if row < self.rows && col < self.cols {
             Some(self.data[row * self.cols + col])
@@ -185,11 +204,14 @@ impl Matrix {
         }
     }
 
+    #[inline]
+    #[must_use]
     pub fn row(&self, row: usize) -> &[f64] {
         let start = row * self.cols;
         &self.data[start..start + self.cols]
     }
 
+    #[must_use]
     pub fn col(&self, col: usize) -> Vec<f64> {
         assert!(col < self.cols, "column index {col} out of bounds");
         (0..self.rows).map(|i| self[(i, col)]).collect()
@@ -206,11 +228,13 @@ impl Matrix {
         left[first * c..(first + 1) * c].swap_with_slice(&mut right[..c]);
     }
 
+    #[must_use]
     pub fn transpose(&self) -> Self {
         let mut out = vec![0.0; self.rows * self.cols];
         for i in 0..self.rows {
-            for j in 0..self.cols {
-                out[j * self.rows + i] = self.data[i * self.cols + j];
+            let src_row = self.row(i);
+            for (j, &val) in src_row.iter().enumerate() {
+                out[j * self.rows + i] = val;
             }
         }
         Self {
@@ -301,14 +325,18 @@ impl Matrix {
                 rhs: rhs.shape(),
             });
         }
-        let mut data = vec![0.0; self.rows * rhs.cols];
+        let total = Self::checked_len(self.rows, rhs.cols)?;
+        let mut data = vec![0.0; total];
         for i in 0..self.rows {
-            for k in 0..self.cols {
-                let aik = self[(i, k)];
+            let out_row = &mut data[i * rhs.cols..(i + 1) * rhs.cols];
+            let lhs_row = self.row(i);
+            for (k, &aik) in lhs_row.iter().enumerate() {
+                if aik == 0.0 {
+                    continue;
+                }
                 let rhs_row = rhs.row(k);
-                let out_row = &mut data[i * rhs.cols..(i + 1) * rhs.cols];
-                for j in 0..rhs.cols {
-                    out_row[j] += aik * rhs_row[j];
+                for (dst, &bkj) in out_row.iter_mut().zip(rhs_row) {
+                    *dst += aik * bkj;
                 }
             }
         }
@@ -319,10 +347,14 @@ impl Matrix {
         })
     }
 
+    #[must_use]
     pub fn norm_inf(&self) -> f64 {
         let mut max_sum = 0.0_f64;
         for i in 0..self.rows {
             let row_sum: f64 = self.row(i).iter().map(|v| v.abs()).sum();
+            if row_sum.is_nan() {
+                return f64::NAN;
+            }
             if row_sum > max_sum {
                 max_sum = row_sum;
             }
@@ -330,25 +362,57 @@ impl Matrix {
         max_sum
     }
 
+    #[must_use]
     pub fn norm_one(&self) -> f64 {
+        let mut col_sums = vec![0.0_f64; self.cols];
+        for i in 0..self.rows {
+            for (sum, &v) in col_sums.iter_mut().zip(self.row(i)) {
+                *sum += v.abs();
+            }
+        }
         let mut max_sum = 0.0_f64;
-        for j in 0..self.cols {
-            let col_sum: f64 = (0..self.rows).map(|i| self[(i, j)].abs()).sum();
-            if col_sum > max_sum {
-                max_sum = col_sum;
+        for sum in col_sums {
+            if sum.is_nan() {
+                return f64::NAN;
+            }
+            if sum > max_sum {
+                max_sum = sum;
             }
         }
         max_sum
     }
 
+    #[must_use]
     pub fn norm_frobenius(&self) -> f64 {
-        self.data.iter().map(|v| v * v).sum::<f64>().sqrt()
+        let mut scale = 0.0_f64;
+        for &v in &self.data {
+            let av = v.abs();
+            if av.is_nan() {
+                return f64::NAN;
+            }
+            if av > scale {
+                scale = av;
+            }
+        }
+        if scale == 0.0 || !scale.is_finite() {
+            return scale;
+        }
+        let sum_sq: f64 = self
+            .data
+            .iter()
+            .map(|&v| {
+                let r = v / scale;
+                r * r
+            })
+            .sum();
+        scale * sum_sq.sqrt()
     }
 }
 
 impl Index<(usize, usize)> for Matrix {
     type Output = f64;
 
+    #[inline]
     fn index(&self, (row, col): (usize, usize)) -> &Self::Output {
         assert!(
             row < self.rows && col < self.cols,
@@ -361,6 +425,7 @@ impl Index<(usize, usize)> for Matrix {
 }
 
 impl IndexMut<(usize, usize)> for Matrix {
+    #[inline]
     fn index_mut(&mut self, (row, col): (usize, usize)) -> &mut Self::Output {
         assert!(
             row < self.rows && col < self.cols,
@@ -395,6 +460,13 @@ mod tests {
     #[test]
     fn constructs_and_validates() {
         assert_eq!(Matrix::zeros(0, 3), Err(MatrixError::Empty));
+        assert_eq!(
+            Matrix::zeros(usize::MAX, 2),
+            Err(MatrixError::DimensionsOverflow {
+                rows: usize::MAX,
+                cols: 2,
+            })
+        );
         assert_eq!(
             Matrix::from_vec(2, 2, vec![1.0, 2.0, 3.0]),
             Err(MatrixError::DataLengthMismatch {
@@ -443,5 +515,23 @@ mod tests {
         id.swap_rows(0, 2);
         assert_eq!(id.row(0), &[0.0, 0.0, 1.0]);
         assert_eq!(id.row(2), &[1.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn frobenius_avoids_overflow_and_underflow() {
+        let huge = Matrix::from_rows(&[[3e200, 4e200]]).unwrap();
+        assert!((huge.norm_frobenius() - 5e200).abs() <= 1e186);
+
+        let tiny = Matrix::from_rows(&[[3e-200, 4e-200]]).unwrap();
+        assert!((tiny.norm_frobenius() - 5e-200).abs() <= 1e-214);
+    }
+
+    #[test]
+    fn norms_propagate_nan() {
+        let mut m = Matrix::identity(2).unwrap();
+        m[(1, 0)] = f64::NAN;
+        assert!(m.norm_inf().is_nan());
+        assert!(m.norm_one().is_nan());
+        assert!(m.norm_frobenius().is_nan());
     }
 }

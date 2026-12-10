@@ -57,22 +57,31 @@ impl CubicSpline {
         })
     }
 
+    #[inline]
+    #[must_use]
     pub fn eval(&self, u: f64) -> f64 {
-        seval(u, &self.x, &self.y, &self.b, &self.c, &self.d)
+        let i = find_interval(u, &self.x);
+        let dx = u - self.x[i];
+        self.y[i] + dx * (self.b[i] + dx * (self.c[i] + dx * self.d[i]))
     }
 
+    #[inline]
+    #[must_use]
     pub fn derivative(&self, u: f64) -> f64 {
         let i = find_interval(u, &self.x);
         let dx = u - self.x[i];
         self.b[i] + dx * (2.0 * self.c[i] + 3.0 * dx * self.d[i])
     }
 
+    #[inline]
+    #[must_use]
     pub fn second_derivative(&self, u: f64) -> f64 {
         let i = find_interval(u, &self.x);
         let dx = u - self.x[i];
         2.0 * self.c[i] + 6.0 * dx * self.d[i]
     }
 
+    #[must_use]
     pub fn integrate(&self) -> f64 {
         let mut total = 0.0;
         for i in 0..self.x.len() - 1 {
@@ -84,30 +93,44 @@ impl CubicSpline {
         total
     }
 
+    #[inline]
+    #[must_use]
     pub fn len(&self) -> usize {
         self.x.len()
     }
 
+    #[inline]
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.x.is_empty()
     }
 
+    #[inline]
+    #[must_use]
     pub fn x(&self) -> &[f64] {
         &self.x
     }
 
+    #[inline]
+    #[must_use]
     pub fn y(&self) -> &[f64] {
         &self.y
     }
 
+    #[inline]
+    #[must_use]
     pub fn b(&self) -> &[f64] {
         &self.b
     }
 
+    #[inline]
+    #[must_use]
     pub fn c(&self) -> &[f64] {
         &self.c
     }
 
+    #[inline]
+    #[must_use]
     pub fn d(&self) -> &[f64] {
         &self.d
     }
@@ -190,6 +213,7 @@ pub fn spline(x: &[f64], y: &[f64]) -> Result<SplineCoeffs, SplineError> {
     Ok((b, c, d))
 }
 
+#[must_use]
 pub fn seval(u: f64, x: &[f64], y: &[f64], b: &[f64], c: &[f64], d: &[f64]) -> f64 {
     let n = x.len();
     assert!(n > 0, "knot array x must not be empty");

@@ -116,6 +116,7 @@ Supports `Index<(usize, usize)>`, `IndexMut<(usize, usize)>` (`a[(row, col)]`), 
 
 #### `enum MatrixError`
 - `Empty`
+- `DimensionsOverflow { rows, cols }`
 - `DataLengthMismatch { expected, actual }`
 - `RaggedRows { row, expected, actual }`
 - `DimensionMismatch { lhs, rhs }`
@@ -236,6 +237,7 @@ where
 
 #### `enum MatrixError`
 - `Empty`
+- `DimensionsOverflow { rows, cols }`
 - `DataLengthMismatch { expected, actual }`
 - `RaggedRows { row, expected, actual }`
 - `DimensionMismatch { lhs, rhs }`

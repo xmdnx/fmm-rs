@@ -34,6 +34,8 @@ pub struct Quanc8Result {
 }
 
 impl Quanc8Result {
+    #[inline]
+    #[must_use]
     pub fn is_converged(&self) -> bool {
         self.flag == 0.0
     }
@@ -138,7 +140,8 @@ where
         let qdiff = qnow - qprev;
         area += qdiff;
 
-        let esterr = qdiff.abs() / 1023.0;
+        let cor = qdiff / 1023.0;
+        let esterr = cor.abs();
         let tolerr = abserr.max(relerr * area.abs()) * (step / stone);
 
         let accepted = if lev < LEVMIN {
@@ -172,9 +175,9 @@ where
 
         result += qnow;
         errest += esterr;
-        cor11 += qdiff / 1023.0;
+        cor11 += cor;
 
-        while !nim.is_multiple_of(2) {
+        while (nim & 1) != 0 {
             nim /= 2;
             if lev == 0 {
                 break 'main;
