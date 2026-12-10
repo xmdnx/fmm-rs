@@ -1,6 +1,6 @@
 # fmm-rs
 
-[English](#english) | [Српски](#српски)
+[English](#english) | [Српски](#српски) | [API Reference](API.md)
 
 ---
 
@@ -9,6 +9,8 @@
 Pure Rust implementation of the classic **FMM** numerical methods library (*George E. Forsythe, Michael A. Malcolm, Cleve B. Moler — "Computer Methods for Mathematical Computations"*, 1977) with zero external dependencies.
 
 Based on the original Fortran sources from [Netlib FMM](https://www.netlib.org/fmm/), with each routine verified against `gfortran` reference outputs to `f64` machine precision.
+
+Detailed signatures, error types, and field descriptions are available in [API.md](API.md).
 
 ### Installation
 
@@ -21,8 +23,10 @@ fmm-rs = { git = "https://github.com/xmdnx/fmm-rs", branch = "main" }
 
 ### Library Status
 
-| FMM Routine | Description | Status |
+| Module / FMM Routine | Description | Status |
 |---|---|---|
+| `error` (`FmmError`) | Unified error type across all library modules | Done |
+| `matrix` (`Matrix`) | Row-major dense `f64` matrix (ops, norms, indexing) | Done |
 | `spline` / `seval` | Cubic spline interpolation (*not-a-knot*) | Done |
 | `quanc8` | Adaptive 8-panel Newton–Cotes quadrature | Done |
 | `decomp` / `solve` | LU decomposition, condition number estimate `cond`, linear system solver | Planned |
@@ -87,6 +91,8 @@ This Rust implementation is distributed under the [MIT License](LICENSE).
 
 Засновано на оригиналном Fortran изворном коду из архиве [Netlib FMM](https://www.netlib.org/fmm/), при чему се свака метода верификује у односу на референцу (`gfortran`) до машинске прецизности (`f64`).
 
+Детаљна документација функција, структура и грешака налази се у [API.md](API.md).
+
 ### Инсталација
 
 Додајте у `Cargo.toml` вашег пројекта:
@@ -98,8 +104,10 @@ fmm-rs = { git = "https://github.com/xmdnx/fmm-rs", branch = "main" }
 
 ### Садржај библиотеке
 
-| Метода FMM | Намена | Статус |
+| Модул / Метода FMM | Намена | Статус |
 |---|---|---|
+| `error` (`FmmError`) | Обједињени тип грешке за све модуле библиотеке | Готово |
+| `matrix` (`Matrix`) | Густа `f64` матрица (операције, норме, индексирање) | Готово |
 | `spline` / `seval` | Кубна сплајн интерполација (*not-a-knot*) | Готово |
 | `quanc8` | Адаптивна Њутн–Котесова квадратура 8. реда | Готово |
 | `decomp` / `solve` | LU декомпозиција, процена броја условљености `cond`, решавање СЛАЈ | У плану |
