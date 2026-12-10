@@ -1,6 +1,3 @@
-//! Сверка `quanc8` с эталонными значениями оригинального Fortran-исходника
-//! Netlib FMM (`quanc8.f`), скомпилированного через `gfortran 16.2.0`.
-
 #![allow(clippy::excessive_precision)]
 
 use fmm_rs::quanc8;

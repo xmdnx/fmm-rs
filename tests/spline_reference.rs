@@ -1,6 +1,3 @@
-//! Сверка `spline` и `seval` с эталонными значениями оригинальных Fortran-исходников
-//! Netlib FMM (`spline.f`, `seval.f`), скомпилированных через `gfortran 16.2.0`.
-
 #![allow(clippy::excessive_precision)]
 
 use fmm_rs::{CubicSpline, seval, spline};
@@ -30,7 +27,7 @@ fn matches_fortran_n2() {
 #[test]
 fn matches_fortran_n3_nonuniform() {
     let x = [0.0, 1.0, 3.0];
-    let y = [1.0, 3.0, 13.0]; // x^2 + x + 1
+    let y = [1.0, 3.0, 13.0];
     let (b, c, d) = spline(&x, &y).unwrap();
 
     let b_ref = [1.0, 3.0, 7.0];
@@ -52,7 +49,6 @@ fn matches_fortran_n5_nonuniform_and_extrapolation() {
 
     let s = CubicSpline::new(&x, &y).unwrap();
 
-    // Эталонные коэффициенты из Netlib spline.f (gfortran double precision)
     let b_ref = [
         1.75176299292765583e-02,
         2.10829487957583273e-01,
@@ -81,7 +77,6 @@ fn matches_fortran_n5_nonuniform_and_extrapolation() {
         assert_close(s.d()[i], d_ref[i], 1e-14, &format!("d[{i}]"));
     }
 
-    // Проверка точек: экстраполяция слева, узлы, внутренние точки, экстраполяция справа
     let eval_cases = [
         (-0.50, 1.10849226804765566e+00),
         (0.00, 1.00000000000000000e+00),

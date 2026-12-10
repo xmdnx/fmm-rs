@@ -1,21 +1,9 @@
-//! Адаптивное численное интегрирование (алгоритм `QUANC8` из библиотеки FMM).
-//!
-//! Реализация основана на классическом алгоритме Форсайта, Малькольма и Моулера
-//! (*Computer Methods for Mathematical Computations*, 1977, Netlib FMM `quanc8.f`).
-//!
-//! Алгоритм использует замкнутую 8-интервальную (9-узловую) квадратурную формулу
-//! Ньютона–Котеса (точную для полиномов до 9-й степени включительно) с адаптивным
-//! делением отрезка пополам и экстраполяцией Ричардсона (поправка `qdiff / 1023`).
-
 use std::error::Error;
 use std::fmt;
 
-/// Ошибки вызова [`quanc8`].
 #[derive(Debug, Clone, PartialEq)]
 pub enum Quanc8Error {
-    /// Пределы интегрирования `a` или `b` не конечны (`NaN` или `Inf`).
     NonFiniteBounds { a: f64, b: f64 },
-    /// Допуск `abserr` или `relerr` отрицательный либо не конечный.
     InvalidTolerance { abserr: f64, relerr: f64 },
 }
 
@@ -23,15 +11,12 @@ impl fmt::Display for Quanc8Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NonFiniteBounds { a, b } => {
-                write!(
-                    f,
-                    "пределы интегрирования должны быть конечными: a={a}, b={b}"
-                )
+                write!(f, "integration bounds must be finite: a={a}, b={b}")
             }
             Self::InvalidTolerance { abserr, relerr } => {
                 write!(
                     f,
-                    "допуски abserr ({abserr}) и relerr ({relerr}) должны быть конечными и >= 0"
+                    "tolerances abserr ({abserr}) and relerr ({relerr}) must be finite and >= 0"
                 )
             }
         }
@@ -40,45 +25,20 @@ impl fmt::Display for Quanc8Error {
 
 impl Error for Quanc8Error {}
 
-/// Результат адаптивного интегрирования [`quanc8`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Quanc8Result {
-    /// Приближённое значение определённого интеграла $\int_a^b f(x)\,dx$.
     pub result: f64,
-    /// Оценка абсолютной погрешности вычисленного результата.
     pub errest: f64,
-    /// Число вычислений подынтегральной функции.
     pub nofun: usize,
-    /// Индикатор надёжности (классический формат `xxx.yyy` из FMM):
-    /// - `0.0` — все подынтервалы успешно сошлись с заданной точностью;
-    /// - целая часть `xxx` — число подынтервалов, на которых достигнут предел глубины;
-    /// - дробная часть `0.yyy` — доля оставшегося отрезка при приближении к лимиту `nofun`.
     pub flag: f64,
 }
 
 impl Quanc8Result {
-    /// Возвращает `true`, если интегрирование завершилось с полной сходимостью (`flag == 0.0`).
     pub fn is_converged(&self) -> bool {
         self.flag == 0.0
     }
 }
 
-/// Вычисляет определённый интеграл $\int_a^b f(x)\,dx$ адаптивной квадратурой
-/// Ньютона–Котеса 8-го порядка (классический алгоритм FMM `QUANC8`).
-///
-/// Допускается `b < a` (результат меняет знак) и `a == b` (возвращается `0.0` за 0 вызовов).
-/// Заданная точность проверяется по наименее жёсткому из двух критериев: `abserr` или
-/// `relerr * |area|`.
-///
-/// # Пример
-///
-/// ```
-/// use fmm_rs::quanc8;
-///
-/// let res = quanc8(|x| x.sin(), 0.0, std::f64::consts::PI, 1e-12, 1e-12).unwrap();
-/// assert!(res.is_converged());
-/// assert!((res.result - 2.0).abs() < 1e-12);
-/// ```
 pub fn quanc8<F>(
     mut fun: F,
     a: f64,
@@ -96,7 +56,6 @@ where
         return Err(Quanc8Error::InvalidTolerance { abserr, relerr });
     }
 
-    // Этап 1. Константы алгоритма и веса 8-интервальной формулы Ньютона–Котеса.
     const LEVMIN: usize = 1;
     const LEVMAX_INIT: usize = 30;
     const LEVOUT: usize = 6;
@@ -126,9 +85,6 @@ where
         });
     }
 
-    // Этап 2. Инициализация первого интервала (чётные узлы x[0], x[2], ..., x[16]).
-    // Используем массивы длины 17: индекс 0 соответствует x0/f0 из Fortran,
-    // а индексы 1..=16 — массивам x(1..16)/f(1..16).
     let mut x = [0.0; 17];
     let mut f = [0.0; 17];
     let mut qright = [0.0; LEVMAX_INIT + 1];
@@ -158,7 +114,6 @@ where
     let mut nofun: usize = 9;
 
     'main: loop {
-        // Этап 3. Вычисление нечётных узлов и интегралов по левой и правой половинам.
         for j in (1..=15).step_by(2) {
             x[j] = (x[j - 1] + x[j + 1]) / 2.0;
             f[j] = fun(x[j]);
@@ -183,18 +138,15 @@ where
         let qdiff = qnow - qprev;
         area += qdiff;
 
-        // Этап 4. Проверка сходимости на текущем интервале.
         let esterr = qdiff.abs() / 1023.0;
         let tolerr = abserr.max(relerr * area.abs()) * (step / stone);
 
         let accepted = if lev < LEVMIN {
             false
         } else if lev >= levmax {
-            // Этап 6 (ветка 62): достигнута максимальная глубина разбиения.
             flag += 1.0;
             true
         } else if nofun > nofin {
-            // Этап 6 (ветка 60): число вычислений функции приближается к лимиту.
             nofin *= 2;
             levmax = LEVOUT;
             flag += (b - x[0]) / (b - a);
@@ -204,8 +156,6 @@ where
         };
 
         if !accepted {
-            // Этап 5. Сходимость не достигнута — делим интервал пополам:
-            // правую половину сохраняем в стек, переходим к левой.
             nim *= 2;
             lev += 1;
 
@@ -220,7 +170,6 @@ where
             continue;
         }
 
-        // Этап 7. Интервал принят — накапливаем суммы и переходим к следующему.
         result += qnow;
         errest += esterr;
         cor11 += qdiff / 1023.0;
@@ -234,7 +183,6 @@ where
         }
         nim += 1;
 
-        // Восстанавливаем отложенную правую половину со стека.
         qprev = qright[lev - 1];
         x[0] = x[16];
         f[0] = f[16];
@@ -244,7 +192,6 @@ where
         }
     }
 
-    // Этап 8. Финальная поправка Ричардсона и учёт уровня ошибок округления.
     result += cor11;
     if errest != 0.0 && errest.is_finite() && result.is_finite() {
         let abs_res = result.abs();
