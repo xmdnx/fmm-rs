@@ -18,7 +18,7 @@ fmm-rs = { git = "https://github.com/xmdnx/fmm-rs", branch = "f7ntan1l" }
 | Метод FMM | Назначение | Статус |
 |---|---|---|
 | `spline` / `seval` | Кубическая сплайн-интерполяция (*not-a-knot*) | Готово |
-| `quanc8` | Адаптивная квадратура Ньютона–Котеса 8-го порядка | В планах |
+| `quanc8` | Адаптивная квадратура Ньютона–Котеса 8-го порядка | Готово |
 | `decomp` / `solve` | LU-разложение, оценка числа обусловленности `cond`, решение СЛАУ | В планах |
 | `rkf45` | Решение систем ОДУ методом Рунге–Кутты–Фельберга 4–5 порядка | В планах |
 | `zeroin` | Поиск корня функции на отрезке (метод Брента) | В планах |
@@ -46,11 +46,23 @@ fn main() {
 }
 ```
 
+## Пример использования (`quanc8`)
+
+```rust
+use fmm_rs::quanc8;
+
+fn main() {
+    let res = quanc8(|x| x.sin(), 0.0, std::f64::consts::PI, 1e-12, 1e-12).unwrap();
+    println!("result = {}, errest = {:e}, nofun = {}, flag = {}", res.result, res.errest, res.nofun, res.flag);
+}
+```
+
 ## Запуск тестов и примеров
 
 ```bash
 cargo test
 cargo run --example spline_demo
+cargo run --example quanc8_demo
 cargo doc --open
 ```
 
