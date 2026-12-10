@@ -1,6 +1,6 @@
 # fmm-rs
 
-[English](#english) | [Srpski](#srpski)
+[English](#english) | [Српски](#српски)
 
 ---
 
@@ -81,35 +81,35 @@ This Rust implementation is distributed under the [MIT License](LICENSE).
 
 ---
 
-## Srpski
+## Српски
 
-Implementacija klasične biblioteke numeričkih metoda **FMM** (*George E. Forsythe, Michael A. Malcolm, Cleve B. Moler — "Computer Methods for Mathematical Computations"*, 1977) u čistom Rust-u bez spoljašnjih zavisnosti.
+Имплементација класичне библиотеке нумеричких метода **FMM** (*George E. Forsythe, Michael A. Malcolm, Cleve B. Moler — "Computer Methods for Mathematical Computations"*, 1977) у чистом Rust-у без спољашњих зависности.
 
-Zasnovano na originalnom Fortran izvornom kodu iz arhive [Netlib FMM](https://www.netlib.org/fmm/), pri čemu se svaka metoda verifikuje u odnosu na referencu (`gfortran`) do mašinske preciznosti (`f64`).
+Засновано на оригиналном Fortran изворном коду из архиве [Netlib FMM](https://www.netlib.org/fmm/), при чему се свака метода верификује у односу на референцу (`gfortran`) до машинске прецизности (`f64`).
 
-### Instalacija
+### Инсталација
 
-Dodajte u `Cargo.toml` vašeg projekta:
+Додајте у `Cargo.toml` вашег пројекта:
 
 ```toml
 [dependencies]
 fmm-rs = { git = "https://github.com/xmdnx/fmm-rs", branch = "main" }
 ```
 
-### Sadržaj biblioteke
+### Садржај библиотеке
 
-| Metoda FMM | Namena | Status |
+| Метода FMM | Намена | Статус |
 |---|---|---|
-| `spline` / `seval` | Kubna splajn interpolacija (*not-a-knot*) | Gotovo |
-| `quanc8` | Adaptivna Njutn–Kotesova kvadratura 8. reda | Gotovo |
-| `decomp` / `solve` | LU dekompozicija, procena broja uslovljenosti `cond`, rešavanje SLAJ | U planu |
-| `rkf45` | Rešavanje sistema ODJ metodom Runge–Kuta–Felberg 4–5. reda | U planu |
-| `zeroin` | Pronalaženje korena funkcije na intervalu (Brentova metoda) | U planu |
-| `fmin` | Pronalaženje minimuma funkcije na intervalu (Brentova metoda) | U planu |
-| `svd` | Singularna dekompozicija matrice | U planu |
-| `urand` | Generator uniformnih pseudoslučajnih brojeva | U planu |
+| `spline` / `seval` | Кубна сплајн интерполација (*not-a-knot*) | Готово |
+| `quanc8` | Адаптивна Њутн–Котесова квадратура 8. реда | Готово |
+| `decomp` / `solve` | LU декомпозиција, процена броја условљености `cond`, решавање СЛАЈ | У плану |
+| `rkf45` | Решавање система ОДЈ методом Рунге–Кута–Фелберг 4–5. реда | У плану |
+| `zeroin` | Проналажење корена функције на интервалу (Брентова метода) | У плану |
+| `fmin` | Проналажење минимума функције на интервалу (Брентова метода) | У плану |
+| `svd` | Сингуларна декомпозиција матрице | У плану |
+| `urand` | Генератор униформних псеудослучајних бројева | У плану |
 
-### Primeri korišćenja
+### Примери коришћења
 
 #### `spline` / `seval`
 
@@ -122,7 +122,7 @@ fn main() {
 
     let s = CubicSpline::new(&x, &y).unwrap();
     println!("S(0.75) = {}", s.eval(0.75));
-    println!("Integral na [0, 2] = {}", s.integrate());
+    println!("Интеграл на [0, 2] = {}", s.integrate());
 
     let (b, c, d) = spline(&x, &y).unwrap();
     println!("seval(0.75) = {}", seval(0.75, &x, &y, &b, &c, &d));
@@ -143,7 +143,7 @@ fn main() {
 }
 ```
 
-### Pokretanje testova i primera
+### Покретање тестова и примера
 
 ```bash
 cargo test
@@ -151,7 +151,7 @@ cargo run --example spline_demo
 cargo run --example quanc8_demo
 ```
 
-### Izvori i licenca
+### Извори и лиценца
 
-Algoritmi su zasnovani na knjizi *G. E. Forsythe, M. A. Malcolm, C. B. Moler, Computer Methods for Mathematical Computations, Prentice-Hall, 1977* i izvornom kodu [Netlib FMM](https://www.netlib.org/fmm/).
-Ova Rust implementacija distribuira se pod [MIT licencom](LICENSE).
+Алгоритми су засновани на књизи *G. E. Forsythe, M. A. Malcolm, C. B. Moler, Computer Methods for Mathematical Computations, Prentice-Hall, 1977* и изворном коду [Netlib FMM](https://www.netlib.org/fmm/).
+Ова Rust имплементација дистрибуира се под [MIT лиценцом](LICENSE).
